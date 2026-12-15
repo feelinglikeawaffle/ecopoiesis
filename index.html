@@ -46,12 +46,49 @@ for(let p of packets){let q=screen(p.x,p.y),s=CELL*cam.zoom;ctx.fillStyle='#dff8
 }
 function round(c,x,y,ww,hh,r){c.beginPath();c.roundRect(x,y,ww,hh,r)}
 function send(t,v){let d=dirs[t.rot],nx=t.x+d.x,ny=t.y+d.y;packets.push({x:t.x,y:t.y,v,progress:0,dx:d.x,dy:d.y,from:key(t.x,t.y),next:key(nx,ny)})}
-function tick(dt){clock+=dt;for(let t of tiles.values()){t.timer+=dt;if(t.type==='source'&&t.timer>=2){t.timer=0;t.serial++;send(t,((t.x*7+t.y*3+t.serial*5)%9)+1)}}
-for(let p of packets){p.progress+=dt*1.5;if(p.progress>=1){let dest=tiles.get(p.next);if(!dest){p.dead=true;continue}if(dest.type==='belt'){p.x=dest.x;p.y=dest.y;p.from=p.next;let d=dirs[dest.rot];p.dx=d.x;p.dy=d.y;p.next=key(dest.x+d.x,dest.y+d.y);p.progress=0}
-else if(dest.type==='machine'||dest.type==='split'){dest.buf.push(p.v);p.dead=true;if(dest.type==='machine'&&dest.buf.length>=2){let a=dest.buf.shift(),b=dest.buf.shift(),op=defs[dest.type].op,result=op==='+'?a+b:op==='−'?a-b:op==='×'?a*b:b===0?null:a/b;if(result!==null&&Number.isFinite(result)){result=Math.round(result*100)/100;dest.lastOut=result;send(dest,result)}}else if(dest.type==='split'){dest.lastOut=p.v;send(dest,p.v);send({...dest,rot:(dest.rot+1)%4},p.v)}}
-else if(dest.type==='deliver'){p.dead=true;delivered++;$('delivered').textContent=delivered;$('count').textContent=delivered;if(Math.abs(p.v-target)<.0001){contracts++;gain(25);toast('Contract fulfilled · +25 XP');log('Delivered '+p.v+' · contract complete')}else{gain(2);log('Delivered '+p.v+' · target was '+target)}target=[8,12,15,18,20,24,30,36,42,48,50,64,72,81,100][contracts%15];$('target').textContent=target}}
-else p.dead=true;}}
-packets=packets.filter(p=>!p.dead);draw()}
+function tick(dt){
+  clock+=dt;
+  for(const t of tiles.values()){
+    t.timer+=dt;
+    if(t.type==='source'&&t.timer>=2){
+      t.timer=0;t.serial++;
+      send(t,((t.x*7+t.y*3+t.serial*5)%9)+1);
+    }
+  }
+  for(const p of packets){
+    p.progress+=dt*1.5;
+    if(p.progress<1) continue;
+    const dest=tiles.get(p.next);
+    if(!dest){p.dead=true;continue;}
+    if(dest.type==='belt'){
+      p.x=dest.x;p.y=dest.y;p.from=p.next;
+      const d=dirs[dest.rot];p.dx=d.x;p.dy=d.y;
+      p.next=key(dest.x+d.x,dest.y+d.y);p.progress=0;
+    }else if(dest.type==='machine'){
+      dest.buf.push(p.v);p.dead=true;
+      if(dest.buf.length>=2){
+        const a=dest.buf.shift(),b=dest.buf.shift(),op=defs[dest.type].op;
+        let result=op==='+'?a+b:op==='−'?a-b:op==='×'?a*b:(b===0?null:a/b);
+        if(result!==null&&Number.isFinite(result)){
+          result=Math.round(result*100)/100;dest.lastOut=result;send(dest,result);
+        }
+      }
+    }else if(dest.type==='split'){
+      p.dead=true;dest.lastOut=p.v;
+      send(dest,p.v);send({...dest,rot:(dest.rot+1)%4},p.v);
+    }else if(dest.type==='deliver'){
+      p.dead=true;delivered++;
+      $('delivered').textContent=delivered;$('count').textContent=delivered;
+      if(Math.abs(p.v-target)<.0001){
+        contracts++;gain(25);toast('Contract fulfilled · +25 XP');log('Delivered '+p.v+' · contract complete');
+      }else{gain(2);log('Delivered '+p.v+' · target was '+target);}
+      target=[8,12,15,18,20,24,30,36,42,48,50,64,72,81,100][contracts%15];
+      $('target').textContent=target;
+    }else{p.dead=true;}
+  }
+  packets=packets.filter(p=>!p.dead);
+  draw();
+}
 function gain(n){xp+=n;while(xp>=level*60){xp-=level*60;level++;toast('LEVEL UP · '+level);log('Reached level '+level+' · new operations unlocked');buildTools()}$('level').textContent=level;$('xp').textContent=xp+' / '+level*60;$('xp2').textContent=xp;$('contracts').textContent=contracts;$('unlocks').innerHTML=Object.entries(defs).filter(([k,d])=>d.unlock>1).map(([k,d])=>'<div class="feedrow"><span>'+d.name+'</span><b>'+(level>=d.unlock?'READY':'LVL '+d.unlock)+'</b></div>').join('')}
 function frame(ts){let dt=Math.min(.05,(ts-last)/1000||0);last=ts;if(!paused)tick(dt);else draw();requestAnimationFrame(frame)}
 canvas.addEventListener('pointerdown',e=>{let r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,g=gridAt(x,y),k=key(g.x,g.y);if(e.button===2){tiles.delete(k);packets=packets.filter(p=>p.from!==k&&p.next!==k);selectedTile=null;inspect();draw();return}if(e.button===1){return}if(selected){place(g.x,g.y,selected)}});
