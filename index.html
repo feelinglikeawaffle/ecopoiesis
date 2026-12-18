@@ -14,7 +14,7 @@
 const $=s=>document.querySelector(s),fmt=n=>Math.floor(n).toLocaleString(),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const shipTypes=[
 {id:'scout',name:'Pioneer Scout',icon:'➤',cost:{credits:45,alloy:12},time:18,range:1,cargo:24,desc:'Fast, cheap, ideal for charting nearby systems.'},
-{id:' hauler',name:'Bulk Hauler',icon:'▰',cost:{credits:130,alloy:48},time:28,range:2,cargo:105,desc:'Massive cargo capacity for resource runs.'},
+{id:'hauler',name:'Bulk Hauler',icon:'▰',cost:{credits:130,alloy:48},time:28,range:2,cargo:105,desc:'Massive cargo capacity for resource runs.'},
 {id:'science',name:'Survey Frigate',icon:'⌬',cost:{credits:210,alloy:72,data:10},time:32,range:3,cargo:48,desc:'Finds rare data, artifacts, and strange phenomena.'},
 {id:'cruiser',name:'Void Cruiser',icon:'◈',cost:{credits:520,alloy:210,crystal:20},time:48,range:5,cargo:95,desc:'Long-range deep-space exploration specialist.'},
 {id:'ark',name:'Generation Ark',icon:'⬡',cost:{credits:1800,alloy:700,crystal:160},time:75,range:8,cargo:450,desc:'An enormous mobile expedition platform.'}
